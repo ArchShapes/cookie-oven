@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Cookie Oven turns Discord messages into cookies, levels, and roles." />
+    <meta name="theme-color" content="#24140e" />
+    <title>Cookie Oven — Discord leveling runner</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#mainContent">Skip to content</a>
+
+    <div id="previewBanner" class="preview-banner" role="status" hidden>
+      <span class="preview-tag">Interface preview</span>
+      <span>This is demo data. Run the bundled Node app to connect your real bot.</span>
+    </div>
+
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#runner" data-page-link="runner" aria-label="Cookie Oven home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="15.5" fill="#f3b544" />
+              <circle cx="14" cy="15" r="2.3" fill="#3b2116" />
+              <circle cx="25" cy="13.5" r="1.9" fill="#3b2116" />
+              <circle cx="26" cy="24" r="2.4" fill="#3b2116" />
+              <circle cx="16.5" cy="26" r="2" fill="#3b2116" />
+              <circle cx="20.5" cy="19.5" r="1.5" fill="#3b2116" />
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <span class="brand-name">Cookie Oven</span>
+            <span class="brand-sub">Discord leveling runner</span>
+          </span>
+        </a>
+
+        <nav class="nav" aria-label="Sections">
+          <button class="nav-item is-active" type="button" data-page="runner" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v3M5.6 5.6l2.1 2.1M3 12h3M5.6 18.4l2.1-2.1M12 21v-3M18.4 18.4l-2.1-2.1M21 12h-3M18.4 5.6l-2.1 2.1" />
+              <path d="M9 14.5a4 4 0 0 1 6 0M9.5 10.5h.01M14.5 10.5h.01" />
+              <path d="M8 21h8" />
+            </svg>
+            Runner
+          </button>
+          <button class="nav-item" type="button" data-page="levels">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 19V9l5 3V9l5 3V7l6 4v8H4Z" />
+              <path d="M8 19v-3M12 19v-3M16 19v-3" />
+            </svg>
+            Level roles
+          </button>
+          <button class="nav-item" type="button" data-page="drops">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5" />
+              <circle cx="9.3" cy="9.5" r="1" fill="currentColor" stroke="none" />
+              <circle cx="14.8" cy="9" r="0.9" fill="currentColor" stroke="none" />
+              <circle cx="15.2" cy="14.5" r="1.1" fill="currentColor" stroke="none" />
+              <circle cx="9.8" cy="15" r="0.9" fill="currentColor" stroke="none" />
+              <circle cx="12.3" cy="12" r="0.7" fill="currentColor" stroke="none" />
+            </svg>
+            Cookie drops
+          </button>
+        </nav>
+
+        <div class="recipe" aria-label="How leveling works">
+          <p class="recipe-title">The recipe</p>
+          <div class="recipe-line"><span>1 message</span><span class="recipe-eq">=</span><strong>1 cookie</strong></div>
+          <div class="recipe-line"><span>10 cookies</span><span class="recipe-eq">=</span><strong>1 level</strong></div>
+          <p class="recipe-foot">Cookie drops are worth 10 cookies each.</p>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <header class="topbar">
+          <div class="connection-pill" id="connectionPill" data-status="off">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="connectionText">Bot off</span>
+          </div>
+          <label class="guild-picker" for="guildSelect">
+            <span class="sr-only">Server</span>
+            <select id="guildSelect" disabled>
+              <option value="">Turn on the bot to pick a server</option>
+            </select>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 8 4 4 4-4" />
+            </svg>
+          </label>
+        </header>
+
+        <main class="content" id="mainContent">
+          <!-- Runner -->
+          <section class="page" id="page-runner" data-page-panel="runner">
+            <header class="page-head">
+              <h1>Turn chat into cookies.<br />Cookies into levels.</h1>
+              <p class="lede">Paste your Discord bot token once. Every message earns a cookie, every 10 cookies is a level, and the bot keeps the roles coming.</p>
+            </header>
+
+            <section class="oven-panel" id="ovenPanel" data-status="off" aria-label="Bot runner">
+              <div class="oven-visual">
+                <div class="oven-glow" aria-hidden="true"></div>
+                <div class="cookie-art" aria-hidden="true">
+                  <span class="chip chip-1"></span>
+                  <span class="chip chip-2"></span>
+                  <span class="chip chip-3"></span>
+                  <span class="chip chip-4"></span>
+                  <span class="chip chip-5"></span>
+                  <span class="chip chip-6"></span>
+                  <span class="chip chip-7"></span>
+                  <span class="chip chip-8"></span>
+                  <span class="crumb crumb-1"></span>
+                  <span class="crumb crumb-2"></span>
+                  <span class="crumb crumb-3"></span>
+                </div>
+                <div class="oven-caption">
+                  <span class="oven-state-dot" aria-hidden="true"></span>
+                  <span id="ovenCaption">Oven is off</span>
+                </div>
+              </div>
+
+              <div class="oven-controls">
+                <div class="oven-state" id="runnerOff">
+                  <p class="state-kicker">Ready when you are</p>
+                  <h2>Paste the token. Light the oven.</h2>
+                  <p class="oven-copy">Find your bot token in the Discord Developer Portal under the <strong>Bot</strong> tab, then paste it here.</p>
+                  <form id="startForm" novalidate autocomplete="off">
+                    <label for="tokenInput">Bot token</label>
+                    <div class="token-field">
+                      <input
+                        id="tokenInput"
+                        name="token"
+                        type="password"
+                        placeholder="Paste your bot token"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        aria-describedby="tokenHelp tokenError"
+                      />
+                      <button type="button" class="icon-button" id="toggleToken" aria-label="Show token" aria-pressed="false">
+                        <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                          <circle cx="12" cy="12" r="2.5" />
+                        </svg>
+                        <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-2.3 3.1M6.2 7.8A16.6 16.6 0 0 0 2.5 12s3.5 6 9.5 6c1.2 0 2.3-.2 3.3-.6" />
+                          <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                        </svg>
+                      </button>
+                    </div>
+                    <p class="field-help" id="tokenHelp">Kept in memory only. It is never saved, shown again, or written to logs.</p>
+                    <p class="form-error" id="tokenError" role="alert" hidden></p>
+                    <button type="submit" class="button button-primary" id="startBtn">
+                      <span id="startBtnLabel">Turn on bot</span>
+                      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 10h12M11 5l5 5-5 5" />
+                      </svg>
+                    </button>
+                  </form>
+                </div>
+
+                <div class="oven-state" id="runnerStarting" hidden>
+                  <p class="state-kicker">Warming up</p>
+                  <h2>Connecting to Discord...</h2>
+                  <p class="oven-copy">This usually takes a few seconds. Keep this page open.</p>
+                  <div class="loading-bars" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span>
+                  </div>
+                </div>
+
+                <div class="oven-state" id="runnerOn" hidden>
+                  <div class="bot-identity">
+                    <div class="bot-avatar" id="botAvatar" aria-hidden="true">CO</div>
+                    <div class="bot-identity-copy">
+                      <p class="state-kicker" id="botStatusLine">Bot is on</p>
+                      <h2 id="botName">Cookie Oven</h2>
+                      <p class="bot-meta" id="botMeta"></p>
+                    </div>
+                  </div>
+
+                  <dl class="stat-grid">
+                    <div>
+                      <dt>Messages counted</dt>
+                      <dd id="statMessages">0</dd>
+                    </div>
+                    <div>
+                      <dt>Cookies handed out</dt>
+                      <dd id="statCookies">0</dd>
+                    </div>
+                    <div>
+                      <dt>Level-ups</dt>
+                      <dd id="statLevelUps">0</dd>
+                    </div>
+                    <div>
+                      <dt>Drops sent</dt>
+                      <dd id="statDrops">0</dd>
+                    </div>
+                  </dl>
+
+                  <div class="oven-actions">
+                    <button type="button" class="button button-quiet-dark" id="stopBtn">Turn off bot</button>
+                    <span class="bot-ping" id="botPing"></span>
+                  </div>
+                  <p class="inline-error" id="botError" role="alert" hidden></p>
+                </div>
+              </div>
+            </section>
+
+            <div class="callout" id="inviteBox" hidden>
+              <div>
+                <strong>The bot is on, but it isn't in a server yet.</strong>
+                <p>Invite it to your server, then pick that server in the menu at the top right.</p>
+              </div>
+              <a class="button button-secondary" id="inviteLink" href="#" target="_blank" rel="noreferrer">Invite the bot</a>
+            </div>
+
+            <div class="runner-lower">
+              <section class="preview-section" aria-labelledby="previewTitle">
+                <div class="section-heading">
+                  <h2 id="previewTitle">What lands in Discord</h2>
+                  <p>Native containers, not embeds.</p>
+                </div>
+
+                <div class="discord-stage">
+                  <div class="discord-message">
+                    <div class="discord-avatar" aria-hidden="true">CO</div>
+                    <div class="discord-message-body">
+                      <div class="discord-meta">
+                        <span class="discord-name">Cookie Oven</span>
+                        <span class="discord-app">APP</span>
+                        <span class="discord-time">Today at 4:20 PM</span>
+                      </div>
+                      <p class="discord-caption">Level-up · sent in the channel where they chatted</p>
+                      <div class="discord-container">
+                        <span class="discord-accent" aria-hidden="true"></span>
+                        <div class="discord-container-inner">
+                          <p><span class="mention">@Maya</span> just reached level 3!</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="discord-message">
+                    <div class="discord-avatar" aria-hidden="true">CO</div>
+                    <div class="discord-message-body">
+                      <div class="discord-meta">
+                        <span class="discord-name">Cookie Oven</span>
+                        <span class="discord-app">APP</span>
+                        <span class="discord-time">Today at 4:30 PM</span>
+                      </div>
+                      <p class="discord-caption">Cookie drop · the first click wins</p>
+                      <div class="discord-container">
+                        <span class="discord-accent" aria-hidden="true"></span>
+                        <div class="discord-container-inner">
+                          <p>Click the button below to get free cookies! 🍪</p>
+                          <div class="discord-button-row">
+                            <span class="discord-button">Get</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="activity-section" aria-labelledby="activityTitle">
+                <div class="section-heading">
+                  <h2 id="activityTitle">Recent activity</h2>
+                  <p>Straight from the runner.</p>
+                </div>
+                <ol class="activity-list" id="activityList"></ol>
+              </section>
+            </div>
+          </section>
+
+          <!-- Level roles -->
+          <section class="page" id="page-levels" data-page-panel="levels" hidden>
+            <header class="page-head">
+              <h1>Give every level its role.</h1>
+              <p class="lede">Add a prefix, the level it stands for, and the role to hand out. When someone reaches that level, the bot assigns the role.</p>
+            </header>
+
+            <div class="gate" id="levelsGate">
+              <div class="gate-icon" aria-hidden="true">🥠</div>
+              <h2 id="levelsGateTitle">Turn the bot on first</h2>
+              <p id="levelsGateText">Level roles belong to a server. Start the bot, then pick your server in the menu at the top right.</p>
+              <a class="button button-primary" id="levelsGateLink" href="#runner" data-go-page="runner">Go to runner</a>
+            </div>
+
+            <div id="levelsContent" hidden>
+              <div class="callout-stack" id="levelWarnings"></div>
+
+              <section class="panel add-level-panel" aria-labelledby="addLevelTitle">
+                <div class="panel-heading">
+                  <h2 id="addLevelTitle">Add a level role</h2>
+                  <p>Prefix <code>1</code> for level 1, prefix <code>2</code> for level 2, and so on.</p>
+                </div>
+                <form id="addLevelForm" class="add-level-form" novalidate autocomplete="off">
+                  <div class="field">
+                    <label for="prefixInput">Prefix</label>
+                    <input id="prefixInput" name="prefix" type="text" maxlength="12" placeholder="e.g. 3" autocomplete="off" />
+                    <span class="field-hint">Short tag for this level</span>
+                  </div>
+                  <div class="field field-level">
+                    <label for="levelInput">Level</label>
+                    <input id="levelInput" name="level" type="number" min="1" max="1000" step="1" placeholder="3" inputmode="numeric" />
+                    <span class="field-hint">When this unlocks</span>
+                  </div>
+                  <div class="field field-role">
+                    <label for="roleSelect">Role to give</label>
+                    <select id="roleSelect" name="role"></select>
+                    <span class="field-hint">Bot must sit above it</span>
+                  </div>
+                  <button class="button button-primary add-level-button" id="addLevelBtn" type="submit">Add level</button>
+                </form>
+                <p class="form-error" id="ruleError" role="alert" hidden></p>
+              </section>
+
+              <section class="panel rules-panel" aria-labelledby="ladderTitle">
+                <div class="panel-heading rules-heading">
+                  <div>
+                    <h2 id="ladderTitle">Your level ladder</h2>
+                    <p id="rulesSummary">No levels yet.</p>
+                  </div>
+                  <span class="save-state" id="levelsSaveState" aria-live="polite"></span>
+                </div>
+
+                <div class="rules-list" id="rulesList"></div>
+
+                <div class="rules-empty" id="rulesEmpty" hidden>
+                  <div class="empty-cookie" aria-hidden="true"></div>
+                  <h3>No level roles yet.</h3>
+                  <p>Start with prefix <strong>1</strong> for level 1 and connect it to your first role.</p>
+                </div>
+
+                <label class="switch-row" for="replaceToggle">
+                  <span class="switch-copy">
+                    <span class="switch-title">Replace earlier level roles</span>
+                    <span class="switch-help">On promotion, remove the lower level roles from the list above so members show only their newest rank.</span>
+                  </span>
+                  <input id="replaceToggle" class="switch-input" type="checkbox" />
+                  <span class="switch" aria-hidden="true"></span>
+                </label>
+              </section>
+            </div>
+          </section>
+
+          <!-- Cookie drops -->
+          <section class="page" id="page-drops" data-page-panel="drops" hidden>
+            <header class="page-head">
+              <h1>A cookie drop every 10 minutes.</h1>
+              <p class="lede">Pick one channel and a minimum number of different people. If at least that many chat there during a 10-minute window, the bot posts a one-time cookie drop.</p>
+            </header>
+
+            <div class="gate" id="dropsGate">
+              <div class="gate-icon" aria-hidden="true">🍪</div>
+              <h2 id="dropsGateTitle">Turn the bot on first</h2>
+              <p id="dropsGateText">Choose a drop channel once the bot is connected to your server.</p>
+              <a class="button button-primary" id="dropsGateLink" href="#runner" data-go-page="runner">Go to runner</a>
+            </div>
+
+            <div id="dropsContent" hidden>
+              <div class="callout-stack" id="dropWarnings"></div>
+
+              <div class="drops-layout">
+                <section class="panel drop-config-panel" aria-labelledby="dropConfigTitle">
+                  <div class="panel-heading">
+                    <h2 id="dropConfigTitle">Set the drop</h2>
+                    <p>Each drop is worth 10 cookies, which is exactly one level.</p>
+                  </div>
+
+                  <div class="field">
+                    <label for="dropChannel">Channel</label>
+                    <div class="select-wrap">
+                      <select id="dropChannel"></select>
+                    </div>
+                    <p class="field-hint">Only channels where the bot can view and send messages are listed.</p>
+                  </div>
+
+                  <div class="field">
+                    <span class="field-label" id="minTalkersLabel">Minimum different people</span>
+                    <div class="stepper" role="group" aria-labelledby="minTalkersLabel">
+                      <button type="button" id="minusTalkers" aria-label="Decrease minimum talkers">−</button>
+                      <input id="minTalkers" type="number" min="1" max="50" step="1" inputmode="numeric" aria-label="Minimum different people" />
+                      <button type="button" id="plusTalkers" aria-label="Increase minimum talkers">+</button>
+                    </div>
+                    <p class="field-hint">Each 10-minute window counts different people who send a message in this channel. Bots don't count, and more messages from the same person still count once.</p>
+                  </div>
+
+                  <div class="drop-live" id="dropLive">
+                    <div class="drop-live-top">
+                      <span class="live-label"><span class="live-dot" aria-hidden="true"></span>This window</span>
+                      <span class="save-state" id="dropSaveState" aria-live="polite"></span>
+                    </div>
+                    <div class="drop-live-main">
+                      <div class="talker-count">
+                        <strong id="talkerCount">0</strong>
+                        <span id="talkerGoal">of 3 people</span>
+                      </div>
+                      <div class="talker-pips" id="talkerPips" aria-hidden="true"></div>
+                    </div>
+                    <p class="drop-live-foot" id="nextDropText">The first check happens 10 minutes after the bot turns on.</p>
+                  </div>
+
+                  <p class="form-error" id="dropError" role="alert" hidden></p>
+                </section>
+
+                <aside class="drop-side" aria-label="How cookie drops work">
+                  <div class="discord-stage compact">
+                    <div class="discord-message">
+                      <div class="discord-avatar" aria-hidden="true">CO</div>
+                      <div class="discord-message-body">
+                        <div class="discord-meta">
+                          <span class="discord-name">Cookie Oven</span>
+                          <span class="discord-app">APP</span>
+                        </div>
+                        <div class="discord-container">
+                          <span class="discord-accent" aria-hidden="true"></span>
+                          <div class="discord-container-inner">
+                            <p>Click the button below to get free cookies! 🍪</p>
+                            <div class="discord-button-row">
+                              <span class="discord-button">Get</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="preview-after">After the first click, the button is disabled and reads <strong>Claimed by name!</strong> — nobody can claim it twice.</p>
+
+                  <ol class="steps">
+                    <li>
+                      <span class="step-number">1</span>
+                      <div><strong>People chat</strong><p>Different human members send messages in your chosen channel.</p></div>
+                    </li>
+                    <li>
+                      <span class="step-number">2</span>
+                      <div><strong>The window closes</strong><p>Every 10 minutes, the bot counts who talked during that window.</p></div>
+                    </li>
+                    <li>
+                      <span class="step-number">3</span>
+                      <div><strong>Enough talkers?</strong><p>At or above your minimum, the drop is posted. Otherwise the next window starts fresh.</p></div>
+                    </li>
+                    <li>
+                      <span class="step-number">4</span>
+                      <div><strong>First click wins</strong><p>The claimer gets 10 cookies. If that levels them up, the level-up container is posted too.</p></div>
+                    </li>
+                  </ol>
+                </aside>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="toast-root" id="toastRoot" aria-live="polite"></div>
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>
